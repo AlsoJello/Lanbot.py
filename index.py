@@ -30,7 +30,6 @@ intents.voice_states = True  # For voice channel events
 @bot.slash_command(
   name="slap",
   description="Message another user",
-  #guild_ids=[guildId, 962348084208234556],
   client_id=[clientId],
 )
 @discord.option("recipient", type=discord.SlashCommandOptionType.user) # type = str also works
@@ -67,7 +66,6 @@ async def slap(
 @bot.slash_command(
   name="easyembed",
   description='An easy embed command',
-  #guild_ids=[guildId, 962348084208234556],
   client_id=[clientId],
 )
 
@@ -97,7 +95,6 @@ async def easy_embed(  ctx,
 @bot.slash_command(
   name="stop",
   description='Shuts down the bot',
-  #guild_ids=[guildId, 962348084208234556],
   client_id=[clientId],
 )
 
@@ -112,7 +109,6 @@ async def stop(ctx):
 @bot.slash_command(
   name="comment",
   description='comment on a user',
-  #guild_ids=[guildId, 962348084208234556],
   client_id=[clientId],
 )
 
@@ -183,7 +179,6 @@ async def comment_user(  ctx,
 @bot.slash_command(
   name="viewcomments",
   description='View the comments on a user',
-  #guild_ids=[guildId, 962348084208234556],
   client_id=[clientId],
 )
 
