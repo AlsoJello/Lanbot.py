@@ -1,232 +1,185 @@
-#Lanbot.py INDEX
+# Lanbot.py INDEX (discord.py 2.x)
 import os
 import datetime
 import discord
-import math
-import openpyxl
-from dotenv import load_dotenv
 from discord.ext import commands
+from discord import app_commands
+from dotenv import load_dotenv
 from openpyxl import load_workbook
-from openpyxl import Workbook
 
-workbook = load_workbook ("UserCommentSheet.xlsx", read_only=False)
+# Load Excel workbook
+workbook = load_workbook("UserCommentSheet.xlsx", read_only=False)
 sheet = workbook.active
 
-def stop():
-   exit
-
-bot = commands.Bot()
-
+# Load environment variables
 load_dotenv()
-TOKEN = os.getenv('DISCORD_TOKEN')
-guildId = os.getenv('GUILD_ID')
-clientId = os.getenv('GUILD_ID')
+TOKEN = os.getenv("DISCORD_TOKEN")
+GUILD_ID = int(os.getenv("GUILD_ID"))  # Ensure this is an int
+OWNER_ID = 268134373558190090  # Replace with your Discord ID
 
+# Set intents
 intents = discord.Intents.default()
-intents.messages = True  # For reading messages and handling commands
-intents.guilds = True    # For guild-related events (optional but recommended)
-intents.voice_states = True  # For voice channel events
+intents.message_content = True  # Needed to read messages
+intents.members = True          # Needed for member-related actions
 
-@bot.slash_command(
-  name="slap",
-  description="Message another user",
-  client_id=[clientId],
+# Create bot
+bot = commands.Bot(command_prefix="*", intents=intents)
+tree = bot.tree  # For slash commands
+
+# ----------------- SLASH COMMANDS -----------------
+
+@tree.command(name="slap", description="Message another user")
+@app_commands.describe(
+    recipient="The user to slap",
+    message="Message to send",
+    attachment="Optional attachment"
 )
-@discord.option("recipient", type=discord.SlashCommandOptionType.user) # type = str also works
-@discord.option("message", type=discord.SlashCommandOptionType.string) # type = str also works
-@discord.option("attachment", type=discord.SlashCommandOptionType.attachment, required = False, default = 'empty')
+async def slap(interaction: discord.Interaction, recipient: discord.User, message: str, attachment: discord.Attachment = None):
+    now = datetime.datetime.now()
+    embed = discord.Embed(
+        title=message,
+        color=discord.Colour.blurple()
+    )
+    embed.set_author(name="You've been sent the following message:", icon_url="https://i.imgur.com/0dzewbq.gif")
+    embed.set_footer(text=f'Lanbot.py • Today at {now.strftime("%H:%M")}')
+    
+    if attachment:
+        embed.set_image(url=attachment.url)
+        embed.add_field(name="Warning!", value="Download attachments at your own risk", inline=False)
+        embed.add_field(name="Download Url", value=attachment.url, inline=False)
+    
+    try:
+        await recipient.send(embed=embed)
+        await interaction.response.send_message("Slapped!", ephemeral=True)
+        print(f'{interaction.user} sent {recipient} the message: {message} with attachment: {attachment}')
+    except:
+        await interaction.response.send_message("Slap failed! The selected user may have blocked the bot.", ephemeral=True)
 
-async def slap(
-  ctx,
-  recipient: str,
-  message: str,
-  attachment: str,
-):
-  now = datetime.datetime.now()
-  embed = discord.Embed(
-    title= message,
-    color=discord.Colour.blurple(), # Pycord provides a class with default colors you can choose from
-  )
-  embed.set_author(name = 'You\'ve been sent the following message:', icon_url='https://i.imgur.com/0dzewbq.gif')
-  embed.set_footer(text=f'Lanbot.py • Today at {now.strftime("%H:%M")}')
-  if attachment != 'empty':
-      embed.set_image(url=attachment)
-      embed.add_field(name="Warning!", value="Download attachments at your own risk", inline=False)
-      embed.add_field(name="Download Url", value=attachment, inline=False)
-  frog = await bot.fetch_user(recipient.id)
-  try:
-    await frog.send(embed = embed)
-    await ctx.respond('Slapped!', ephemeral = True)
-    print(f'{ctx.user} has sent {recipient} the message: {message}  with the following attachment: {attachment}')
-  except:
-     await ctx.respond('Slap failed! The selected user may have blocked the bot.', ephemeral = True)
-  
+# ----------------- Easy Embed -----------------
 
-
-@bot.slash_command(
-  name="easyembed",
-  description='An easy embed command',
-  client_id=[clientId],
+@tree.command(name="easyembed", description="Create an embed easily")
+@app_commands.describe(
+    embedtitle="Title of the embed",
+    embeddescription="Description of the embed",
+    image="Optional image attachment"
 )
-
-@discord.option("embedtitle", type=discord.SlashCommandOptionType.string) # type = str also works
-@discord.option("embeddescription", type=discord.SlashCommandOptionType.string) # type = str also works
-@discord.option("image", type=discord.SlashCommandOptionType.attachment, required = False, default = 'https://i.imgur.com/0dzewbq.gif')
-
-async def easy_embed(  ctx,
-  embedtitle: str,
-  embeddescription: str,
-  image: str,
-                     ): 
-    print(image)
+async def easy_embed(interaction: discord.Interaction, embedtitle: str, embeddescription: str, image: discord.Attachment = None):
     now = datetime.datetime.now()
     embed = discord.Embed(
         title=embedtitle,
         description=embeddescription,
-        color=discord.Colour.blurple(), # Pycord provides a class with default colors you can choose from
+        color=discord.Colour.blurple()
     )
-    embed.set_image(url=image)
-    embed.set_author(name = f'{ctx.user}', icon_url='https://i.imgur.com/0dzewbq.gif')
+    if image:
+        embed.set_image(url=image.url)
+    else:
+        embed.set_image(url="https://i.imgur.com/0dzewbq.gif")
+    
+    embed.set_author(name=f"{interaction.user}", icon_url="https://i.imgur.com/0dzewbq.gif")
     embed.set_footer(text=f'Lanbot.py • Today at {now.strftime("%H:%M")}')
     
-    await ctx.respond('Embed created!', ephemeral = True)
-    await ctx.send(embed = embed)
+    await interaction.response.send_message("Embed created!", ephemeral=True)
+    await interaction.followup.send(embed=embed)
 
-@bot.slash_command(
-  name="stop",
-  description='Shuts down the bot',
-  client_id=[clientId],
-)
+# ----------------- Stop Bot -----------------
 
-async def stop(ctx): 
-    if ctx.user.id == 268134373558190090:
-      await ctx.respond('Bot turning off', ephemeral = True)
-      stop()
+@tree.command(name="stop", description="Shuts down the bot")
+async def stop_bot(interaction: discord.Interaction):
+    if interaction.user.id == OWNER_ID:
+        await interaction.response.send_message("Bot turning off", ephemeral=True)
+        await bot.close()
     else:
-       await ctx.respond('Only the owner can use this command!', ephemeral = True)
+        await interaction.response.send_message("Only the owner can use this command!", ephemeral=True)
 
+# ----------------- Comment User -----------------
 
-@bot.slash_command(
-  name="comment",
-  description='comment on a user',
-  client_id=[clientId],
+@tree.command(name="comment", description="Comment on a user")
+@app_commands.describe(
+    user="The user to comment on",
+    comment="Your comment"
 )
-
-@discord.option("user", type=discord.SlashCommandOptionType.user) # type = str also works
-@discord.option("comment", type=discord.SlashCommandOptionType.string) # type = str also works
-
-async def comment_user(  ctx,
-  user: str,
-  comment: str,
-                     ): 
-    desiredRow = 0
+async def comment_user(interaction: discord.Interaction, user: discord.User, comment: str):
+    # Find or create user row
     indexSheet = sheet["A1"].value
-    for i in range (1,int(indexSheet)+ 1):
-       locateSheet = "A" + str(i)
-
-       if i >= indexSheet and user.name != sheet[locateSheet].value:
-          sheet["A1"] = indexSheet + 1
-          indexSheet = sheet["A1"].value
-          sheet[locateSheet] = user.name
-          workbook.save("UserCommentSheet.xlsx")
-          desiredRow = i
-          break
-       if user.name == sheet[locateSheet].value:
-          print(locateSheet, 'already holds the user:', user.name)
-          desiredRow = i
-          break
-       if sheet[locateSheet].value == None and user.name != sheet[locateSheet].value:
-          print(locateSheet, 'is the new piece for', user.name)
-          sheet[locateSheet] = user.name
-          desiredRow = i
-          break
-
-    sheet["D" + str(desiredRow)] = sheet["C" + str(desiredRow)].value
-    sheet["C" + str(desiredRow)] =  sheet["B" + str(desiredRow)].value
-    sheet["B" + str(desiredRow)] = comment
-       
-       
-          
-          
-
+    desiredRow = 0
+    for i in range(1, int(indexSheet) + 1):
+        locateSheet = f"A{i}"
+        if sheet[locateSheet].value == user.name:
+            desiredRow = i
+            break
+        if sheet[locateSheet].value is None:
+            sheet[locateSheet] = user.name
+            desiredRow = i
+            sheet["A1"] = int(indexSheet) + 1
+            break
     
+    # Shift comments
+    sheet[f"D{desiredRow}"] = sheet[f"C{desiredRow}"].value
+    sheet[f"C{desiredRow}"] = sheet[f"B{desiredRow}"].value
+    sheet[f"B{desiredRow}"] = comment
     workbook.save("UserCommentSheet.xlsx")
-
-    workbook.save("UserCommentSheet.xlsx")
-    frog = await bot.fetch_user(user.id)
-    now = datetime.datetime.now()
+    
+    # Send DM to user
     try:
-      embed = discord.Embed(
-          title=f'{user.name}\'s Profile:',
-          color=discord.Colour.blurple(), # Pycord provides a class with default colors you can choose from
-      )
-      embed.add_field(name=":one: Newest", value=sheet["B" + str(desiredRow)].value, inline=False,)
-      embed.add_field(name=":two:", value=sheet["C" + str(desiredRow)].value, inline=False,)
-      embed.add_field(name=":three: Oldest", value=sheet["D" + str(desiredRow)].value, inline=False,)
-      embed.set_thumbnail(url=user.avatar)
-      embed.set_author(name = f'Comments are kept anonymous!', icon_url='https://i.imgur.com/0dzewbq.gif')
-      embed.set_footer(text=f'Lanbot.py only saves the latest 3 comments • Today at {now.strftime("%H:%M")}')
-
-      await frog.send("A user has commented on your profile!",embed = embed)
-      print(f'{ctx.user} has commented, \"{comment}\" on {user.name}\'s profile')
-      await ctx.respond(f'Comment added for <@{user.id}>', ephemeral = True)
+        embed = discord.Embed(
+            title=f"{user.name}'s Profile:",
+            color=discord.Colour.blurple()
+        )
+        embed.add_field(name=":one: Newest", value=sheet[f"B{desiredRow}"].value, inline=False)
+        embed.add_field(name=":two:", value=sheet[f"C{desiredRow}"].value, inline=False)
+        embed.add_field(name=":three: Oldest", value=sheet[f"D{desiredRow}"].value, inline=False)
+        embed.set_thumbnail(url=user.display_avatar.url)
+        embed.set_author(name="Comments are kept anonymous!", icon_url="https://i.imgur.com/0dzewbq.gif")
+        now = datetime.datetime.now()
+        embed.set_footer(text=f'Lanbot.py only saves the latest 3 comments • Today at {now.strftime("%H:%M")}')
+        
+        await user.send("A user has commented on your profile!", embed=embed)
+        print(f"{interaction.user} commented \"{comment}\" on {user.name}'s profile")
+        await interaction.response.send_message(f"Comment added for <@{user.id}>", ephemeral=True)
     except:
-      print('Error informing user about comment.')
-      await ctx.respond(f'There was an error commenting on <@{user.id}>\'s profile', ephemeral = True)
-    
+        print("Error informing user about comment.")
+        await interaction.response.send_message(f"There was an error commenting on <@{user.id}>'s profile", ephemeral=True)
 
+# ----------------- View Comments -----------------
 
-@bot.slash_command(
-  name="viewcomments",
-  description='View the comments on a user',
-  client_id=[clientId],
-)
-
-@discord.option("user", type=discord.SlashCommandOptionType.user) # type = str also works
-
-async def comment_embed(  ctx,
-    user: str,
-                     ): 
+@tree.command(name="viewcomments", description="View the comments on a user")
+@app_commands.describe(user="The user to view comments for")
+async def view_comments(interaction: discord.Interaction, user: discord.User):
     indexSheet = sheet["A1"].value
     desiredRow = 0
     found = False
-    now = datetime.datetime.now()
-    for i in range (1,int(indexSheet)+ 1):
-       locateSheet = "A" + str(i)
-       if user.name == sheet[locateSheet].value:
-          print(user.name, 'is in', locateSheet)
-          desiredRow = i
-          found = True
-          break
+    for i in range(1, int(indexSheet) + 1):
+        if sheet[f"A{i}"].value == user.name:
+            desiredRow = i
+            found = True
+            break
     if not found:
-       await ctx.respond(f'<@{user.id}> has no comments.', ephemeral = True)
-    else:
-      embed = discord.Embed(
-          title=f'{user.name}\'s Profile:',
-          color=discord.Colour.blurple(), # Pycord provides a class with default colors you can choose from
-      )
-      embed.add_field(name=":one: Newest", value=sheet["B" + str(desiredRow)].value, inline=False,)
-      embed.add_field(name=":two:", value=sheet["C" + str(desiredRow)].value, inline=False,)
-      embed.add_field(name=":three: Oldest", value=sheet["D" + str(desiredRow)].value, inline=False,)
-      embed.set_thumbnail(url=user.avatar)
-      embed.set_author(name = f'Lanbot.py Profile Pages', icon_url='https://i.imgur.com/0dzewbq.gif')
-      embed.set_footer(text=f'Lanbot.py only saves the latest 3 comments • Today at {now.strftime("%H:%M")}')
-      
-      try:
-        await ctx.respond(f'There\'s <@{user.id}>\'s profile', ephemeral = True)
-        await ctx.send(embed = embed)
-        print(f'{ctx.user} pulled up {user.name}\'s comment page.')
-      except:
-         await ctx.respond(f'There was an error fetching <@{user.id}>\'s profile', ephemeral = True)
+        await interaction.response.send_message(f"<@{user.id}> has no comments.", ephemeral=True)
+        return
 
+    now = datetime.datetime.now()
+    embed = discord.Embed(
+        title=f"{user.name}'s Profile:",
+        color=discord.Colour.blurple()
+    )
+    embed.add_field(name=":one: Newest", value=sheet[f"B{desiredRow}"].value, inline=False)
+    embed.add_field(name=":two:", value=sheet[f"C{desiredRow}"].value, inline=False)
+    embed.add_field(name=":three: Oldest", value=sheet[f"D{desiredRow}"].value, inline=False)
+    embed.set_thumbnail(url=user.display_avatar.url)
+    embed.set_author(name="Lanbot.py Profile Pages", icon_url="https://i.imgur.com/0dzewbq.gif")
+    embed.set_footer(text=f'Lanbot.py only saves the latest 3 comments • Today at {now.strftime("%H:%M")}')
+    
+    await interaction.response.send_message(f"Here's <@{user.id}>'s profile", ephemeral=True)
+    await interaction.followup.send(embed=embed)
 
-  
-
-
+# ----------------- On Ready -----------------
 
 @bot.event
 async def on_ready():
     print(f'{bot.user} has connected to Discord!')
-    await bot.change_presence(activity=discord.Activity(type=discord.ActivityType.watching, name="bleach"),status=discord.Status.idle)
+    await bot.change_presence(activity=discord.Activity(type=discord.ActivityType.watching, name="bleach"), status=discord.Status.idle)
+    await tree.sync(guild=discord.Object(id=GUILD_ID))  # Sync slash commands for your guild
+
+# ----------------- Run Bot -----------------
 
 bot.run(TOKEN)
